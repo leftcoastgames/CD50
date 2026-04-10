@@ -3,6 +3,8 @@
 extends Node
 
 @export var speed: int = 600
+@export var mouse_enabled: bool = true
+@export var use_physics: bool = false
 
 var input: Vector2
 var target: Vector2
@@ -12,11 +14,15 @@ var using_mouse: bool = false
 
 func _physics_process(delta: float) -> void:
 	if not using_mouse:
-		parent.position += input * speed * delta
+		if use_physics:
+			parent.move_parent_physics(input * speed * delta)
+		else:
+			parent.move_parent(input * speed * delta)
 	else:
-		parent.position = parent.position.move_toward(target, speed * delta)
-	
-	parent.clamp_position()
+		if use_physics:
+			parent.move_parent_physics_toward(target, speed * delta)
+		else:
+			parent.move_parent_toward(target, speed * delta)
 
 func _ready() -> void:
 	parent.move.connect(_on_move)
@@ -28,5 +34,6 @@ func _on_move(direction: Vector2) -> void:
 		using_mouse = false
 
 func _on_move_to(mouse_pos: Vector2) -> void:
-	target = mouse_pos
-	using_mouse = true
+	if mouse_enabled:
+		target = mouse_pos
+		using_mouse = true
