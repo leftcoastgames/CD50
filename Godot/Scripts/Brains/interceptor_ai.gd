@@ -1,26 +1,26 @@
 extends Node
 
 @export var target_node: NodePath
-@export var turning_speed: float = 50.0
+@export var turning_speed: int = 45
+@export var aim_inaccuracy: int = 0
 
-var tracked_position: Vector2
-var current_position: Vector2
-var target_output: Vector2
-var actual_output: Vector2
+var current_aim_angle: float = 0.0
 
 @onready var target = get_node(target_node)
 @onready var parent = get_parent()
 
 func _ready() -> void:
 	await get_tree().process_frame
-	actual_output = (target.global_position - parent.global_position).normalized()
+	if is_instance_valid(target):
+		current_aim_angle = (target.global_position - parent.global_position).angle()
 
 func _physics_process(delta: float) -> void:
-	if target == null:
+	if target == null or not is_instance_valid(target):
 		return
+		
+	var target_angle = (target.global_position - parent.global_position).angle()
+	var noise = deg_to_rad(randf_range(-aim_inaccuracy, aim_inaccuracy))
 	
-	target_output =  target.global_position - parent.global_position
-	actual_output = actual_output.slerp(target_output.normalized(), turning_speed * delta)
-	parent.left_joystick.emit(actual_output)
-	
-	# print("target_output: ", target_output, " actual_output: ", actual_output)
+	current_aim_angle = rotate_toward(current_aim_angle, target_angle + noise, deg_to_rad(turning_speed) * delta)
+
+	parent.left_joystick.emit(Vector2.from_angle(current_aim_angle))
